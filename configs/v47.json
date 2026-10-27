@@ -1,8 +1,8 @@
 {
   "_doc": "v47 recipe. Settings copied from the documented v47 pipeline (cfg_v47_*.json, run_members.sh); none tuned on the public LB. Groups: 1 Tokyo, 2 Hong Kong, 3 Korea, 4 Shanghai.",
   "paths": {
-    "challenge_dir": "C:/Users/yleoa/Downloads",
-    "ref_v31": "C:/Users/yleoa/Downloads/submission_v31.csv",
+    "challenge_dir": "data/challenge",
+    "ref_v31": "data/challenge/submission_v31.csv",
     "ref_v47": "out/submission_v47_legacy.csv"
   },
   "replication_defaults": {

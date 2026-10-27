@@ -4,4 +4,4 @@
 - `out/submission_e2e.csv` : MD5 `6b56411f5649379de886c92833367f6d`, **LB public 0,81556** (identique à v47).
 - Non-régression : `python -m qrt167 test-a` → MD5 v47 `9e456701e9ed3dadd364641c5438eb31` (avec `legacy/`).
 - Les développements continuent dans `../qrt167_clean/` ; ce dossier-ci est la référence publiable (GitHub).
-- Avant publication : le chemin `paths.challenge_dir` de `configs/v47.json` pointe vers `C:/Users/yleoa/Downloads` (à adapter).
+- Les CSV du challenge vont dans `data/challenge/` (chemin relatif dans `configs/v47.json`).

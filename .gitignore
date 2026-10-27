@@ -11,3 +11,4 @@ data/ext/cn_amount.parquet
 data/ext/kr_panel.npz
 out/submission_v47_legacy.csv
 out/lag0_eval.csv
+data/challenge/
