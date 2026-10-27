@@ -1,4 +1,4 @@
-"""Command line: python -m qrt167 <command> [options]   (run from the qrt167_clean folder)
+"""Command line: python -m qrt167 <command> [options]   (run from the repository root)
 
   prepare                 challenge CSVs -> work/tensor.npz, known series
   download [SOURCE ...]   market data: lists, jp, hk, cn, kr (all if none given); resumable
@@ -7,7 +7,7 @@
   build                   members/ -> out/submission_<tag>.csv
   test-a                  non-regression: shipped v47 member predictions -> v47 bit for bit
   eval-lag0               internal lag-0 accuracy of the ensembles (block bootstrap s.e.)
-  compare                 agreement with v31 / v47 and lag-0 accuracy vs the README references
+  compare                 agreement with reference submissions (optional) and lag-0 accuracy vs the reference values
 """
 import argparse
 import sys
@@ -41,7 +41,7 @@ def main(argv=None):
         make_ext(a.names or ['jp', 'hk', 'cn', 'kr'])
     elif a.command == 'members':
         from .members import run_jobs
-        run_jobs(cfg, a.names, n_parallel=a.jobs, force=a.force, modes=a.modes.split(','))
+        run_jobs(cfg, a.names, n_parallel=a.jobs, force=a.force, modes=a.modes.split(','), config_path=a.config)
     elif a.command == 'member-job':                     # internal: one job in this process
         from .members import run_job
         run_job(cfg, a.names[0], modes=a.modes.split(','))

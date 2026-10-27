@@ -1,0 +1,54 @@
+# Validation protocol and rejected improvements
+
+The public leaderboard (≈ 16,000 rows) has a standard error of ≈ 0.003 in accuracy, which is larger than most of the
+improvements one can hope for at this stage. It was therefore **never used to select anything**. Every candidate
+improvement was evaluated internally under a protocol written down *before* the test was run.
+
+## Protocol
+
+- **Internal labels.**
+  - *Lag 0:* on the 114-116 test window dates per market, the value published in `RET_1` is the label. These days
+    have the same missing-data structure as the invisible targets, and every model leaves the day out of its own fit.
+  - *Lag 1:* the day before each window date, used as an independent confirmation set.
+  - *Train simulation:* 2006-2015 training data, where the true target and its late versions are both known.
+- **Paired comparison.** Candidate and baseline are compared on the same days and allocations. The standard error
+  comes from a bootstrap over days, where all allocations of a day are resampled together (1,000 draws).
+- **Adoption rule, fixed in advance:**
+  - pooled gain ≥ 2 standard errors;
+  - positive gain on both halves of the period (2016-2020 and 2021-2025, or both cross-validation directions);
+  - positive gain on at least 3 of the 4 markets.
+- **No a-posteriori variants.** A rejected idea is not re-tuned and re-tested.
+
+## Results
+
+Gains are accuracy differences versus the production model.
+
+| # | Idea | Evaluation | Gain (s.e.) | Decision |
+|---|---|---|---|---|
+| 1 | Blend weight `c` as a function of the leak's revision age `h` (noise-variance theory) | train, cross-validated | +0.00002 | rejected |
+| 2 | Add the τ = 30 version of every weekly member (equal weights) | lag 0 | +0.0006 (0.0010) | rejected |
+| 3 | τ = 30 for high-turnover allocations, τ = 60 otherwise | lag 0 | −0.0008 (0.0010) | rejected |
+| 4 | Blend weight `c` per allocation from its replication reliability | visible rows inside the test, cross-validated | +0.0002 / −0.0004 (0.0012) | rejected |
+| 5 | SIGNED_VOLUME as a second equation on the holdings (joint returns + volume model) | lag 0, Korea | −0.0156 (0.0048) | rejected |
+| 6 | Non-linear leak denoising (LightGBM, MLP) on 1.7 M simulated visible rows | train, cross-validated | +0.0006 / −0.0046 | rejected |
+| 7 | Non-synchronous trading correction (Dimson lead/lag market terms) | lag 0, Korea | −0.0011 (0.0012) | rejected |
+| 8 | Sparse holdings (elastic net, L1 penalty) | lag 0, Korea | −0.0008 (0.0046) | rejected |
+| 9 | Local-linear time-varying coefficients (Cai, 2007) | lag 0, Korea | +0.0049 (0.0028) | below threshold |
+| 9b | Confirmation of #9 on independent days | lag 1, Korea | −0.0003 (0.0032) | rejected |
+
+Lead 9 illustrates why the protocol matters. Its +0.0049 on lag-0 days was the best of ten trials and looked
+promising, but it vanished on fresh days: it was a winner's-curse artefact.
+
+## Diagnostics behind the rejections
+
+- **The leak is at its noise floor.** A version published 15-20 days after the fact has a revision noise of about
+  24 % of the signal variance, and its sign matches the target 86-87 % of the time. The revision is nearly
+  unpredictable: correlation with the neighbouring day's revision is 0.15, and non-linear models on 1.7 M rows gain
+  nothing.
+- **SIGNED_VOLUME is a holdings-weighted market volume.** It is well replicated from stock volumes (leave-one-out
+  correlation 0.78). But because stock volumes co-move strongly, it identifies a combination of holdings unrelated to
+  returns: holdings inferred from it predict return signs at 0.527.
+- **Equal-weight ensembles are saturated.** Adding or re-weighting members of the same model family redistributes
+  noise without adding information.
+
+The model appears to be at the ceiling of the information available from free data.

@@ -3,7 +3,7 @@
 eval-lag0: on the window dates of the test (lag 0: the value published in RET_1 is the label; same hole structure as
 the invisible targets), sign accuracy of each stage's combination per group, and of every member alone. Standard error
 by a bootstrap over days (all allocations of a day resampled together; window dates are 21 trading days apart).
-compare: agreement of a submission with v31 and v47 (total, and per group x visible / invisible), plus the lag-0 table
+compare: agreement of a submission with optional reference submissions (total, and per group x visible / invisible), plus the lag-0 table
 against the README references."""
 import numpy as np
 import pandas as pd
@@ -85,7 +85,8 @@ def _cats():
 def compare(cfg, tag):
     rid, grp, cat = _cats(); sub = pd.read_csv(OUT / f'submission_{tag}.csv')
     assert (sub.ROW_ID.values == rid).all(); p = sub.prediction.values
-    refs = {'v31': cfg['paths']['ref_v31'], 'v47': ROOT / cfg['paths']['ref_v47']}; lines = [f'# Comparaison de submission_{tag}.csv', '']
+    refs = {'v31': ROOT / cfg['paths']['ref_v31'], 'v47': ROOT / cfg['paths']['ref_v47']}; lines = [f'# Comparison of submission_{tag}.csv', '']
+    refs = {k: f for k, f in refs.items() if f.exists()}                  # references are optional (v47: written by test-a)
     tab = []
     for nm, f in refs.items():
         r = pd.read_csv(f); assert (r.ROW_ID.values == rid).all(), f'{nm}: ROW_ID order differs'; q = r.prediction.values
@@ -93,13 +94,14 @@ def compare(cfg, tag):
         for g in (1, 2, 3, 4):
             for c in ('visible', 'invisible'):
                 k = (grp == g) & (cat == c); tab.append(dict(ref=nm, place=PLACE[g], cat=c, n=int(k.sum()), agree=np.mean(p[k] == q[k])))
-    A = pd.DataFrame(tab); W = A.pivot_table(index=['place', 'cat'], columns='ref', values='agree', sort=False)
-    W['n'] = A[A.ref == 'v31'].set_index(['place', 'cat']).n
-    lines += ['## Accord ligne à ligne', '', md(W), '']
+    if tab:
+        A = pd.DataFrame(tab); W = A.pivot_table(index=['place', 'cat'], columns='ref', values='agree', sort=False)
+        W['n'] = A[A.ref == list(refs)[0]].set_index(['place', 'cat']).n
+        lines += ['## Row-level agreement', '', md(W), '']
     T = lag0_table(cfg, with_members=False); T = T[T.item == 'ENSEMBLE']
     T = T.assign(diff=T.acc - T.ref)[['stage', 'place', 'acc', 'se', 'n', 'ref', 'diff']]
-    lines += ['## Précision lag 0 (dates de fenêtre du test, label = valeur publiée en RET_1)', '',
-              md(T, index=False), '', 'se = erreur-type bootstrap (jours rééchantillonnés, 1000 tirages).', '']
+    lines += ['## Lag-0 accuracy (test window dates, label = value published in RET_1)', '',
+              md(T, index=False), '', 'se = bootstrap standard error (days resampled, 1000 draws).', '']
     MC = member_check(cfg)
-    lines += ['## Membres régénérés vs membres v47 (jours cibles du test)', '', md(MC, index=False), '']
+    lines += ['## Regenerated members vs shipped v47 members (test target days)', '', md(MC, index=False), '']
     txt = '\n'.join(lines); (OUT / f'compare_{tag}.md').write_text(txt, encoding='utf-8'); print(txt)

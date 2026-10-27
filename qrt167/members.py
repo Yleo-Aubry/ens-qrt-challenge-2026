@@ -61,7 +61,7 @@ def run_job(cfg, name, modes=('build', 'lag0')):
     log('done')
 
 
-def run_jobs(cfg, names=None, n_parallel=1, force=False, modes=('build', 'lag0')):
+def run_jobs(cfg, names=None, n_parallel=1, force=False, modes=('build', 'lag0'), config_path=None):
     """Runs the jobs whose outputs are missing (all, or `names`), n_parallel processes at a time (each single-threaded
     BLAS; ~2 GB of RAM per Tokyo / HK job). Logs in logs/<job>.log."""
     ensure_dirs(); names = names or list(cfg['jobs'])
@@ -72,7 +72,7 @@ def run_jobs(cfg, names=None, n_parallel=1, force=False, modes=('build', 'lag0')
     while todo or running:
         while todo and len(running) < n_parallel:
             n = todo.pop(0); f = open(LOGS / f'{n}.log', 'w')
-            running[n] = (subprocess.Popen([sys.executable, '-m', 'qrt167', 'member-job', n, '--modes', ','.join(modes)], cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT), f)
+            running[n] = (subprocess.Popen([sys.executable, '-m', 'qrt167', 'member-job', n, '--modes', ','.join(modes)] + (['--config', str(config_path)] if config_path else []), cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT), f)
             print(f'  start {n} ({time.time() - t0:.0f}s)', flush=True)
         time.sleep(5)
         for n, (pr, f) in list(running.items()):
