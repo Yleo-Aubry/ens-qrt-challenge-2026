@@ -47,7 +47,6 @@ Toutes se lancent depuis la racine du dépôt. Durées mesurées sur un PC à 12
 | 5 | `python -m qrt167 members --jobs 2` | 30 jobs, 34 membres → `members/` (un fichier par membre) | ~1 h 30 |
 | 6 | `python -m qrt167 build` | membres → `out/submission_e2e.csv` | 3 s |
 | 7 | `python -m qrt167 eval-lag0` | précision interne de chaque ensemble et de chaque membre | 10 s |
-| 8 | `python -m qrt167 compare` | accord avec v31 et v47, lag 0 comparé aux références (`data/challenge/submission_v31.csv` requis, non fourni) | 10 s |
 
 Total de bout en bout : environ 3 h 30. Le facteur limitant est la RAM, avec un pic d'environ 1,3 Go par job Tokyo.
 
@@ -64,13 +63,13 @@ qrt167/
   members.py       fonction de réplication paramétrée (4 places) et ordonnanceur de jobs
   daily.py         allocations quotidiennes et hebdomadaires « à signal »
   ensemble.py      combinaison des membres et règle visible / invisible → soumission
-  evaluate.py      eval-lag0, compare
+  evaluate.py      évaluation interne lag 0
   legacy.py        import des prédictions de membres v47 (test A)
   download/        JPX/HKEX, Yahoo (yfinance), baostock, marcap
 artifacts/         artefacts de reconstruction du calendrier
 data/ext/          petits fichiers fournis : KOSPI 200 PIT, compositions CSI 300/500, bibliothèques de facteurs
 legacy/            prédictions des membres de v47 (test de non-régression)
-out/               submission_e2e.csv (LB 0,81556) et rapport de comparaison
+out/               submission_e2e.csv (LB 0,81556)
 ```
 
 ## Résultats
@@ -85,7 +84,7 @@ out/               submission_e2e.csv (LB 0,81556) et rapport de comparaison
 - Corée et Chine : les sources (marcap, baostock) redonnent exactement les membres de v47.
   Tokyo et HK : Yahoo révise les cours ajustés et supprime les titres radiés, d'où un léger écart.
 - **Évaluation « lag 0 »** : sur les dates de fenêtre du test, la valeur publiée en `RET_1` sert de label (même
-  structure de trous que les cibles invisibles), avec erreur-type par bootstrap sur les jours (voir `out/compare_e2e.md`).
+  structure de trous que les cibles invisibles), avec erreur-type par bootstrap sur les jours (de 0,007 à 0,02).
 
 ## Repli si une source de données manque
 
