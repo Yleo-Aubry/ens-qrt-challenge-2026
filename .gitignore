@@ -1,0 +1,13 @@
+__pycache__/
+work/
+members/
+members_legacy/
+logs/
+data/cache/
+data/ext/jp_*
+data/ext/hk_*
+data/ext/cn_close.parquet
+data/ext/cn_amount.parquet
+data/ext/kr_panel.npz
+out/submission_v47_legacy.csv
+out/lag0_eval.csv

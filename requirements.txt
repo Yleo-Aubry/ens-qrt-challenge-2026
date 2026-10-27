@@ -1,0 +1,7 @@
+numpy>=2.4
+pandas>=3.0
+scipy>=1.17
+pyarrow>=23
+yfinance>=1.1
+baostock
+openpyxl
