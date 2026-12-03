@@ -6,7 +6,7 @@ challenge 167): predict the sign of the next-day return of 278 investment alloca
 
 | | |
 |---|---|
-| **Public leaderboard** | **0.81556** accuracy (`out/submission_e2e.csv`) |
+| **Public leaderboard** | **≈ 0.8166** accuracy, v51 (`out/submission_v51.csv`); v47 baseline 0.81556 (`out/submission_e2e.csv`) |
 | Pipeline | raw challenge CSVs + free public market data → submission, one command per stage |
 | Reproducibility | bit-exact non-regression test; every member prediction regenerated from downloaded data |
 | Overfitting control | no hyperparameter chosen on the public leaderboard; pre-registered internal validation ([docs/validation.md](docs/validation.md)) |
@@ -31,7 +31,10 @@ return is a linear function of stock returns with slowly varying weights.
 - *Weekly allocations (254).* Local ridge regression on daily stock returns with a two-sided exponential kernel in
   time (τ = 60 trading days, target day left out) and an adaptive prior from a long-horizon fit (τ = 500), on
   point-in-time universes: top-N by traded value, liquidity thresholds, KOSPI 200 and CSI 300 historical
-  constituents. Several universes per market are averaged with equal weights.
+  constituents. Several universes per market are averaged with equal weights. Since v51, Tokyo universes admit
+  recent IPOs from their first trading day: v47 kept only stocks with more than 250 quotes over the whole sample, a
+  look-ahead filter that silently dropped every listing of the last year (lead 13 in
+  [docs/validation.md](docs/validation.md)).
 - *Daily allocations (24).* These behave like QRT signal portfolios (cumulative return / volatility, neutralised
   against a static PCA). They are replicated with a library of such neutralised signal portfolios, each allocation's
   own template, and a pooled per-stock multiplier model.
@@ -41,15 +44,15 @@ FinanceData/marcap (KRX, delisted included).
 
 ## Results
 
-Internal lag-0 accuracy: on test window dates, the published `RET_1` value serves as a label, with the same
+Internal lag-0 accuracy of v51: on test window dates, the published `RET_1` value serves as a label, with the same
 missing-data structure as the invisible targets. Standard errors come from a bootstrap over days.
 
 | | Tokyo | Hong Kong | Korea | Shanghai |
 |---|---|---|---|---|
-| Weekly allocations | 0.747 | 0.744 | 0.764 | 0.809 |
-| Daily allocations | 0.772 | 0.791 | 0.801 | 0.871 |
+| Weekly allocations | 0.750 | 0.744 | 0.764 | 0.809 |
+| Daily allocations | 0.766 | 0.791 | 0.801 | 0.871 |
 
-Bootstrap standard errors: ≈ 0.008 (weekly), ≈ 0.02 (daily).
+Bootstrap standard errors: ≈ 0.008-0.014 (weekly), ≈ 0.02 (daily). v47 differs only in Tokyo (weekly 0.747, daily 0.772).
 
 ## Quick start
 
@@ -62,12 +65,13 @@ python -m qrt167 prepare            # 15 s  — CSVs -> work/tensor.npz, known-d
 python -m qrt167 test-a             # 3 s   — shipped member predictions -> reference submission, bit-exact
 python -m qrt167 download           # ~2 h  — market data into data/cache/ (resumable; re-run to retry failures)
 python -m qrt167 ext                # ~3 min — caches -> data/ext/ files read by the models
-python -m qrt167 members --jobs 2   # ~1.5 h — 30 jobs / 34 members -> members/ (one file per member)
-python -m qrt167 build              # 3 s   — members -> out/submission_e2e.csv
-python -m qrt167 eval-lag0          # 10 s  — internal accuracy of every ensemble and member
+python -m qrt167 members --jobs 2 --config configs/v51.json   # ~2 h — 33 jobs -> members/ (one file per member)
+python -m qrt167 build --config configs/v51.json --tag v51     # 3 s  — members -> out/submission_v51.csv
+python -m qrt167 eval-lag0 --config configs/v51.json           # 10 s — internal accuracy of every ensemble and member
 ```
 
-Timings were measured on a 12-core laptop with 7 GB of RAM. Peak memory is ≈ 1.3 GB per job; scale `--jobs` with
+Without `--config`, the commands use `configs/v47.json` and `build` writes `out/submission_e2e.csv` (the v47
+baseline). Timings were measured on a 12-core laptop with 7 GB of RAM. Peak memory is ≈ 1.3 GB per job; scale `--jobs` with
 available RAM.
 
 `test-a` rebuilds the original research submission from the member predictions shipped in `legacy/`, and checks its
@@ -77,7 +81,8 @@ code, independently of any download.
 ## Repository layout
 
 ```
-configs/v47.json     full recipe: paths, member jobs, three-stage ensemble (weekly -> daily -> signal)
+configs/v51.json     best recipe: v47 + Tokyo universes without the look-ahead quote-count filter
+configs/v47.json     baseline recipe: paths, member jobs, three-stage ensemble (weekly -> daily -> signal)
 qrt167/
   data.py            CSVs -> date x allocation x lag tensor
   calendar.py        real window dates, known-day series, target day of each test row
@@ -98,7 +103,7 @@ docs/validation.md   validation protocol and the improvements that were tested a
 
 ## Design choices
 
-- **One config, no environment variables.** `configs/v47.json` holds the complete recipe. Each member writes its own
+- **One config, no environment variables.** A config file (`configs/v51.json`) holds the complete recipe. Each member writes its own
   output file, so parallel jobs need no locking.
 - **Leave-one-day-out everywhere.** The target day never enters its own fit, so internal accuracies are honest
   out-of-sample estimates.
@@ -112,7 +117,9 @@ docs/validation.md   validation protocol and the improvements that were tested a
 
 - Yahoo Finance revises adjusted prices and drops delisted tickers. A fresh download reproduces Korea and China members
   exactly, and Tokyo and Hong Kong members closely (93-99 % sign agreement), but not bit for bit. Tokyo and Hong Kong
-  universes also miss delisted stocks (survivorship); no free source covering them was found.
+  universes also miss delisted stocks (survivorship). For Hong Kong, a full history including delisted stocks (the
+  public Webb-site database) was tested and brought no gain (lead 12); no free equivalent was found for Tokyo.
+- In v51 the Tokyo signal stage still uses the v47 Tokyo members, exactly as in the scored submission.
 - `artifacts/` comes from the exploratory phase; the scripts that reconstructed the calendar are not included.
 
 ## Data

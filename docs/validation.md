@@ -35,6 +35,18 @@ Gains are accuracy differences versus the production model.
 | 8 | Sparse holdings (elastic net, L1 penalty) | lag 0, Korea | −0.0008 (0.0046) | rejected |
 | 9 | Local-linear time-varying coefficients (Cai, 2007) | lag 0, Korea | +0.0049 (0.0028) | below threshold |
 | 9b | Confirmation of #9 on independent days | lag 1, Korea | −0.0003 (0.0032) | rejected |
+| 10 | LightGBM meta-model on top of the weekly ensemble (member dispersion, history, turnover) | lag 0, temporal cross-validation | −0.0031 (0.0017) | rejected |
+| 11 | Reduced-rank holdings across allocations (multi-task, 95 % energy) | lag 0, Korea | −0.0056 (0.0033) | rejected |
+| 12 | Hong Kong universes rebuilt from Webb-site quotes, delisted stocks included | lag 0, Hong Kong | −0.0140 (0.0060) | rejected |
+| 13a | No full-sample "> 250 quotes" filter (recent IPOs kept), Hong Kong | lag 0 + lag 1, Hong Kong | −0.0005 (0.0029) | rejected |
+| 13b | Same, Tokyo | lag 0 + lag 1, Tokyo | +0.0047 (0.0028) | **adopted (v51)** |
+
+Lead 13 is a correction rather than a search for gain. The v47 filter counted quotes over the whole sample, so it
+looked ahead and dropped every stock listed in the last year from its first day. A single variant (no filter) was
+pre-registered with a rule suited to a bias fix: positive gain on the days whose predictions change, and no
+significant loss overall. Because few evaluation days fall after the recent listings, lag-0 and lag-1 days were
+pooled. Hong Kong failed the rule; Tokyo passed it, with gains on both halves of the period (+0.0009 in 2016-2020,
++0.0088 in 2021-2025). The idea came from another participant's remark, not from our own leaderboard probing.
 
 Lead 9 illustrates why the protocol matters. Its +0.0049 on lag-0 days was the best of ten trials and looked
 promising, but it vanished on fresh days: it was a winner's-curse artefact.

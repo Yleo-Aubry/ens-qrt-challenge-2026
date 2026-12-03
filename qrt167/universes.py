@@ -21,9 +21,11 @@ def tokyo(u, legs=()):
     """static_tv n: top n by mean traded value 2016-2025 (all listed stocks); pit_tv n/look/pool: static top `pool`
     masked each day by the point-in-time top n of the trailing `look`-day mean traded value.
     legs: smallcap (EW non-TOPIX names: all / top 500 by TV, EW TOPIX ranks 500+), overnight (EW close->open and
-    open->close of TV ranks 1-500 and 501-1500)."""
+    open->close of TV ranks 1-500 and 501-1500).
+    min_obs (Tokyo, Hong Kong): minimum number of quotes over the whole sample. v47 uses 250; v51 uses 0 for Tokyo,
+    because a full-sample count looks ahead and drops recent IPOs from their first trading day."""
     C, AC, V, O, meta = markets.jp_frames(); topix = markets.jp_topix()
-    keep = [c for c in C.columns if C[c].notna().sum() > 250]
+    keep = [c for c in C.columns if C[c].notna().sum() > u.get('min_obs', 250)]
     R = np.log(AC[keep] / AC[keep].shift(1)).where(lambda x: x.abs() < 0.35); R.index = [x.date() for x in R.index]
     DVd = C[keep] * V[keep]; dv = DVd.loc['2016':'2025'].mean().fillna(0).sort_values(ascending=False)
     if u['type'] == 'static_tv':
@@ -52,7 +54,7 @@ def hongkong(u, legs=()):
     """static_tv n; monthly_tv n/look/pool (monthly re-selection of the top n by trailing traded value, buffer 1.33 n);
     threshold_daily / threshold_monthly mhkd/look/pool (trailing mean traded value > mhkd million HKD)."""
     C, V = markets.hk_frames()[:2]
-    C = C.dropna(how='all'); C = C.loc[:, C.notna().sum() > 250]; V = V.reindex(index=C.index, columns=C.columns)
+    C = C.dropna(how='all'); C = C.loc[:, C.notna().sum() > u.get('min_obs', 250)]; V = V.reindex(index=C.index, columns=C.columns)
     DV = C * V; R = markets.returns_from_close(C)
     st = DV.loc['2016':'2025'].mean().dropna().sort_values(ascending=False)
     t = u['type']

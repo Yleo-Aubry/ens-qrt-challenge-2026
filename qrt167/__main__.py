@@ -3,7 +3,7 @@
   prepare                 challenge CSVs -> work/tensor.npz, known series
   download [SOURCE ...]   market data: lists, jp, hk, cn, kr (all if none given); resumable
   ext                     downloaded caches -> data/ext/*.parquet / kr_panel.npz (the files the members read)
-  members [NAME ...]      regenerate members (jobs of configs/v47.json); --jobs N parallel processes
+  members [NAME ...]      regenerate members (jobs of --config, default configs/v47.json); --jobs N parallel processes
   build                   members/ -> out/submission_<tag>.csv
   test-a                  non-regression: shipped v47 member predictions -> v47 bit for bit
   eval-lag0               internal lag-0 accuracy of the ensembles (block bootstrap s.e.)
