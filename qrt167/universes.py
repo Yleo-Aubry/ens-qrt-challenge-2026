@@ -23,7 +23,9 @@ def tokyo(u, legs=()):
     legs: smallcap (EW non-TOPIX names: all / top 500 by TV, EW TOPIX ranks 500+), overnight (EW close->open and
     open->close of TV ranks 1-500 and 501-1500).
     min_obs (Tokyo, Hong Kong): minimum number of quotes over the whole sample. v47 uses 250; v51 uses 0 for Tokyo,
-    because a full-sample count looks ahead and drops recent IPOs from their first trading day."""
+    because a full-sample count looks ahead and drops recent IPOs from their first trading day.
+    pool (Tokyo pit_tv): v47 restricts the daily point-in-time ranking to a static top `pool` by 2016-2025 mean traded
+    value, which also looks ahead; 'all' (v52+) keeps every stock the point-in-time rule ever selects."""
     C, AC, V, O, meta = markets.jp_frames(); topix = markets.jp_topix()
     keep = [c for c in C.columns if C[c].notna().sum() > u.get('min_obs', 250)]
     R = np.log(AC[keep] / AC[keep].shift(1)).where(lambda x: x.abs() < 0.35); R.index = [x.date() for x in R.index]
@@ -31,8 +33,9 @@ def tokyo(u, legs=()):
     if u['type'] == 'static_tv':
         L = R[list(dv.index[:u['n']])]
     elif u['type'] == 'pit_tv':
-        cols = list(dv.index[:u['pool']]); look = u['look']
-        rk = DVd.rolling(look, min_periods=int(0.6 * look)).mean().shift(1).rank(axis=1, ascending=False)[cols]
+        look = u['look']; rk = DVd.rolling(look, min_periods=int(0.6 * look)).mean().shift(1).rank(axis=1, ascending=False)
+        cols = list(rk.columns[(rk <= u['n']).any()]) if u['pool'] == 'all' else list(dv.index[:u['pool']])   # 'all': no static pool (lead 14)
+        rk = rk[cols]
         L = R[cols].where(_mask_from(rk <= u['n'], R).values, 0.0)
     else:
         raise ValueError(u)

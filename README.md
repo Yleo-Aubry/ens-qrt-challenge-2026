@@ -6,7 +6,8 @@ challenge 167): predict the sign of the next-day return of 278 investment alloca
 
 | | |
 |---|---|
-| **Public leaderboard** | **≈ 0.8166** accuracy, v51 (`out/submission_v51.csv`); v47 baseline 0.81556 (`out/submission_e2e.csv`) |
+| **Final result** | **13th / 2,078** participants, private leaderboard accuracy **0.8580** (final submission v59, `out/submission_v59.csv`) |
+| Public leaderboard | v59 0.8144 · v51 0.8166 · v47 baseline 0.8156 (differences within the ≈ 0.003 public-leaderboard noise) |
 | Pipeline | raw challenge CSVs + free public market data → submission, one command per stage |
 | Reproducibility | bit-exact non-regression test; every member prediction regenerated from downloaded data |
 | Overfitting control | no hyperparameter chosen on the public leaderboard; pre-registered internal validation ([docs/validation.md](docs/validation.md)) |
@@ -34,7 +35,9 @@ return is a linear function of stock returns with slowly varying weights.
   constituents. Several universes per market are averaged with equal weights. Since v51, Tokyo universes admit
   recent IPOs from their first trading day: v47 kept only stocks with more than 250 quotes over the whole sample, a
   look-ahead filter that silently dropped every listing of the last year (lead 13 in
-  [docs/validation.md](docs/validation.md)).
+  [docs/validation.md](docs/validation.md)). Since v52, the Tokyo point-in-time universes are no longer restricted to
+  a static pool chosen on 2016-2025 traded value (lead 14), and since v59 the Hong Kong pooled daily model no longer
+  pre-selects stocks by their 2016-2025 presence (lead 20).
 - *Daily allocations (24).* These behave like QRT signal portfolios (cumulative return / volatility, neutralised
   against a static PCA). They are replicated with a library of such neutralised signal portfolios, each allocation's
   own template, and a pooled per-stock multiplier model.
@@ -44,15 +47,16 @@ FinanceData/marcap (KRX, delisted included).
 
 ## Results
 
-Internal lag-0 accuracy of v51: on test window dates, the published `RET_1` value serves as a label, with the same
+Internal lag-0 accuracy of v59: on test window dates, the published `RET_1` value serves as a label, with the same
 missing-data structure as the invisible targets. Standard errors come from a bootstrap over days.
 
 | | Tokyo | Hong Kong | Korea | Shanghai |
 |---|---|---|---|---|
-| Weekly allocations | 0.750 | 0.744 | 0.764 | 0.809 |
-| Daily allocations | 0.766 | 0.791 | 0.801 | 0.871 |
+| Weekly allocations | 0.752 | 0.744 | 0.764 | 0.809 |
+| Daily allocations | 0.766 | 0.801 | 0.801 | 0.871 |
 
-Bootstrap standard errors: ≈ 0.008-0.014 (weekly), ≈ 0.02 (daily). v47 differs only in Tokyo (weekly 0.747, daily 0.772).
+Bootstrap standard errors: ≈ 0.008-0.014 (weekly), ≈ 0.02 (daily). v47: Tokyo weekly 0.747, daily 0.772; Hong Kong daily 0.791.
+Lead 14 was adopted mainly on lag-1 confirmation days (see [docs/validation.md](docs/validation.md)).
 
 ## Quick start
 
@@ -65,14 +69,14 @@ python -m qrt167 prepare            # 15 s  — CSVs -> work/tensor.npz, known-d
 python -m qrt167 test-a             # 3 s   — shipped member predictions -> reference submission, bit-exact
 python -m qrt167 download           # ~2 h  — market data into data/cache/ (resumable; re-run to retry failures)
 python -m qrt167 ext                # ~3 min — caches -> data/ext/ files read by the models
-python -m qrt167 members --jobs 2 --config configs/v51.json   # ~2 h — 33 jobs -> members/ (one file per member)
-python -m qrt167 build --config configs/v51.json --tag v51     # 3 s  — members -> out/submission_v51.csv
-python -m qrt167 eval-lag0 --config configs/v51.json           # 10 s — internal accuracy of every ensemble and member
+python -m qrt167 members --jobs 1 --config configs/v59.json   # ~3 h — 33 jobs -> members/ (one file per member, resumable)
+python -m qrt167 build --config configs/v59.json --tag v59     # 3 s  — members -> out/submission_v59.csv
+python -m qrt167 eval-lag0 --config configs/v59.json           # 10 s — internal accuracy of every ensemble and member
 ```
 
 Without `--config`, the commands use `configs/v47.json` and `build` writes `out/submission_e2e.csv` (the v47
-baseline). Timings were measured on a 12-core laptop with 7 GB of RAM. Peak memory is ≈ 1.3 GB per job; scale `--jobs` with
-available RAM.
+baseline). Timings were measured on a 12-core laptop with 7 GB of RAM. Peak memory is ≈ 1.3-2 GB per job; scale `--jobs` with
+available RAM. Replication jobs write checkpoints, so an interrupted run resumes where it stopped (same result).
 
 `test-a` rebuilds the original research submission from the member predictions shipped in `legacy/`, and checks its
 MD5 (`9e456701e9ed3dadd364641c5438eb31`). It validates the data preparation, the calendar logic and the ensembling
@@ -81,7 +85,8 @@ code, independently of any download.
 ## Repository layout
 
 ```
-configs/v51.json     best recipe: v47 + Tokyo universes without the look-ahead quote-count filter
+configs/v59.json     final recipe (private leaderboard 0.8580): v51 + leads 14 and 20
+configs/v51.json     v47 + Tokyo universes without the look-ahead quote-count filter
 configs/v47.json     baseline recipe: paths, member jobs, three-stage ensemble (weekly -> daily -> signal)
 qrt167/
   data.py            CSVs -> date x allocation x lag tensor
@@ -103,7 +108,7 @@ docs/validation.md   validation protocol and the improvements that were tested a
 
 ## Design choices
 
-- **One config, no environment variables.** A config file (`configs/v51.json`) holds the complete recipe. Each member writes its own
+- **One config, no environment variables.** A config file (`configs/v59.json`) holds the complete recipe. Each member writes its own
   output file, so parallel jobs need no locking.
 - **Leave-one-day-out everywhere.** The target day never enters its own fit, so internal accuracies are honest
   out-of-sample estimates.
@@ -119,7 +124,8 @@ docs/validation.md   validation protocol and the improvements that were tested a
   exactly, and Tokyo and Hong Kong members closely (93-99 % sign agreement), but not bit for bit. Tokyo and Hong Kong
   universes also miss delisted stocks (survivorship). For Hong Kong, a full history including delisted stocks (the
   public Webb-site database) was tested and brought no gain (lead 12); no free equivalent was found for Tokyo.
-- In v51 the Tokyo signal stage still uses the v47 Tokyo members, exactly as in the scored submission.
+- The Tokyo signal stage (2 allocations) still uses the v47 Tokyo members: switching it to the v59 members was tested
+  and brought no gain (lead 19).
 - `artifacts/` comes from the exploratory phase; the scripts that reconstructed the calendar are not included.
 
 ## Data

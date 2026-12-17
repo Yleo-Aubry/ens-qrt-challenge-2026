@@ -156,6 +156,7 @@ def daily_pool(job, sel, log, tau=60.0, lamm=0.3, tauk=120.0):
     g = job['group']; gdays, m, Rn, LAG = known_series(g); nd = len(gdays); gd = pd.to_datetime(group_dates(g))
     R, M = universe(g, job.get('jp_look', 21), job.get('hk_univ', 'm250'))
     share = M.loc['2016':'2025'].mean(); keep = list(share[share >= 0.10].sort_values(ascending=False).index[:1000])
+    if job.get('keep') == 'all': keep = list(share[share > 0].sort_values(ascending=False).index)     # lead 20: no full-sample presence filter
     Bx = loadings(R, job['npc']); volw = job.get('volw', 60); v = R.rolling(volw, min_periods=max(20, volw // 3)).std(); v = v.where(v > 1e-6)
     Rv = R.values; Mv = M.values; kpos = [list(R.columns).index(c) for c in keep]; nc = len(keep); log(f'pooled names {nc} of {R.shape[1]}')
     tmpl = TEMPL[g]; odd, Lodd = ODD[g]; Rnext = np.vstack([Rv[1:], np.full((1, Rv.shape[1]), np.nan)])

@@ -41,13 +41,14 @@ def run_replicate(cfg, job, modes, log):
     for E in legs: lib = lib.join(E, how='left')
     nst = L.shape[1]; L = L.join(lib, how='left'); ds = group_dates(g)
     log(f'group {g}: {nst} stock columns + {L.shape[1] - nst} library columns, {len(sel_all)} days to predict')
-    X, okX = prep2(L, ds)
+    X, okX = prep2(L, ds); ck = str(store.path(next(iter(p['lams'])))) + f'.ckpt_{"_".join(modes)}.npz'
     if p['qscale'] != 1:                               # stock columns scaled by sd^(1-q): q=1 standardized, q=0 raw returns
         sc = [i for i, c in enumerate(L.columns) if re.fullmatch(r's\d+', str(c))]; sd = L.reindex(ds).iloc[:, sc].std().values
         sd = np.where(np.isnan(sd) | (sd <= 0), np.nanmedian(sd), sd); X[:, sc] *= (sd / np.nanmedian(sd))[None, :] ** (1 - p['qscale'])
     if p['intercept'] > 0: X = np.column_stack([X, np.where(okX, p['intercept'], 0.0)])
-    P = replicate(X, okX, Rn, sel_all, base, sorted(set(p['lams'].values())), tau=float(p['tau']), tauL=float(p['tauL']), chunk=p['chunk'], log=log)
+    P = replicate(X, okX, Rn, sel_all, base, sorted(set(p['lams'].values())), tau=float(p['tau']), tauL=float(p['tauL']), chunk=p['chunk'], log=log, ckpt=ck)
     for name, lam in p['lams'].items(): _save(name, sels, sel_all, {'P': P[lam]})
+    if os.path.exists(ck): os.remove(ck)
 
 
 def run_job(cfg, name, modes=('build', 'lag0')):

@@ -108,4 +108,6 @@ def sel_days(g, mode):
     if mode == 'build': return np.load(ART / f'build_sel_g{g}.npy')
     if mode == 'lag0':
         LAG = known_series(g)[3]; return np.where(np.min(LAG, 1) == 0)[0]
+    if mode == 'lag1':                     # confirmation days: the day before each window date (label = RET_2)
+        LAG = known_series(g)[3]; return np.where(np.min(LAG, 1) == 1)[0]
     raise ValueError(mode)

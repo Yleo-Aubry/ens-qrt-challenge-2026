@@ -40,6 +40,23 @@ Gains are accuracy differences versus the production model.
 | 12 | Hong Kong universes rebuilt from Webb-site quotes, delisted stocks included | lag 0, Hong Kong | −0.0140 (0.0060) | rejected |
 | 13a | No full-sample "> 250 quotes" filter (recent IPOs kept), Hong Kong | lag 0 + lag 1, Hong Kong | −0.0005 (0.0029) | rejected |
 | 13b | Same, Tokyo | lag 0 + lag 1, Tokyo | +0.0047 (0.0028) | **adopted (v51)** |
+| 14a | Point-in-time universes without the static 2016-2025 pool, Hong Kong | lag 0 + lag 1, Hong Kong | −0.0019 (0.0033) | rejected |
+| 14b | Same, Tokyo | lag 0 + lag 1, Tokyo | +0.0105 (0.0054) | **adopted (v52)** |
+| 15 | True KOSPI 200 membership from published KODEX 200 ETF holdings | lag 0 + lag 1, Korea | +0.0011 (0.0024) | rejected |
+| 16 | Korea: daily top-250 market cap (point-in-time) instead of the static basket | lag 0 + lag 1, Korea | −0.0069 (0.0024) | rejected |
+| 17 | Shanghai: CSI 300 ∪ CSI 500 point-in-time universe | lag 0 + lag 1, Shanghai | −0.0296 (0.0035) | rejected |
+| 18 | Pooled daily model added to the Tokyo daily stage | lag 0 + lag 1, Tokyo daily | −0.0300 (0.0104) | rejected |
+| 19 | v52 Tokyo members in the Tokyo signal stage | lag 0 + lag 1, Tokyo signal | +0.0000 (0.0089) | rejected |
+| 20a | Pooled daily model without the full-sample presence filter, Hong Kong | lag 0 + lag 1, Hong Kong daily | +0.0088 (0.0046) | **adopted (v59)** |
+| 20b | Same, Korea / Shanghai | lag 0 + lag 1, daily | +0.0007 (0.0007) / −0.0022 (0.0032) | rejected |
+| 21 | Point-in-time (yearly, 2-year) PCA for the neutralisation of daily and signal models | lag 0 + lag 1, 8 market × stage tests | best +0.0088 (0.0088) | rejected |
+
+From lead 14 on, the rule fixed in advance was, per market: pooled lag-0 + lag-1 gain ≥ 1 standard error and positive
+on both halves (2016-2020 and 2021-2025). Most of these leads remove a look-ahead choice (a universe or a filter fixed
+on the whole 2016-2025 sample), but the look-ahead version was kept whenever it validated better (leads 16, 17, 20b,
+21): the aim is to match how QRT built its portfolios, not to avoid future information for its own sake. Leads 14b and
+20a were adopted under that rule (14b gained mostly on lag-1 days); the public leaderboard moved by −0.002 and −0.0002, within its noise, and was not
+used to revisit either decision. The final submission v59 scored 0.8580 on the private leaderboard (13th / 2,078).
 
 Lead 13 is a correction rather than a search for gain. The v47 filter counted quotes over the whole sample, so it
 looked ahead and dropped every stock listed in the last year from its first day. A single variant (no filter) was
